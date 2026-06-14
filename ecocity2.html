@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>에코 시티 (Eco-City): 에너지 하베스팅 시뮬레이션</title>
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-light: #4caf50;
+            --danger: #d32f2f;
+            --bg: #f5f5f5;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-top: 0;
+        }
+
+        .intro {
+            text-align: center;
+            font-size: 0.95rem;
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* 대시보드 스타일 */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .gauge-container {
+            background: #ddd;
+            border-radius: 8px;
+            height: 20px;
+            width: 100%;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .gauge {
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease, background-color 0.5s ease;
+        }
+
+        /* 이벤트/민원 창 */
+        .event-card {
+            background: #fff3e0;
+            border-left: 5px solid #ffb74d;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .event-title {
+            font-weight: bold;
+            color: #e65100;
+            margin-bottom: 8px;
+        }
+
+        .choice-btn {
+            background: #ffb74d;
+            border: none;
+            padding: 8px 12px;
+            margin-right: 10px;
+            margin-top: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .choice-btn:hover {
+            background: #ffa726;
+        }
+
+        /* 상점/건설 대시보드 */
+        .shop-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 5px;
+        }
+
+        .shop-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .item-info span {
+            display: block;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .build-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .build-btn:hover {
+            background: var(--primary-light);
+        }
+
+        .build-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* 제어 버튼 */
+        .controls {
+            margin-top: 25px;
+            text-align: center;
+        }
+
+        .next-btn {
+            background: #1976d2;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .next-btn:hover {
+            background: #2196f3;
+        }
+
+        /* 로그창 */
+        .log-box {
+            margin-top: 20px;
+            background: #fafafa;
+            border: 1px solid #ddd;
+            padding: 10px;
+            height: 100px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            border-radius: 5px;
+        }
+
+        /* 엔딩 모달 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .modal-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .modal-body {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .restart-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🌱 에코 시티 (Eco-City)</h1>
+    <div class="intro">
+        수정 도시의 시장이 되어 에너지 하베스팅 기술을 배치하세요!<br>
+        <strong>목표: 10턴 내에 탄소 배출량 0ppm 및 전력 만족도 100% 달성</strong>
+    </div>
+
+    <div class="dashboard">
+        <div class="stat-box">📆 진행 상황: <span id="turn-txt">1</span> / 10 턴</div>
+        <div class="stat-box">💰 예산: <span id="gold-txt">500</span> Gold</div>
+        
+        <div class="stat-box">
+            😷 탄소 배출량: <span id="carbon-txt">100</span> ppm
+            <div class="gauge-container">
+                <div id="carbon-gauge" class="gauge" style="background-color: var(--danger);"></div>
+            </div>
+        </div>
+        
+        <div class="stat-box">
+            ⚡ 전력 만족도: <span id="power-txt">0</span> %
+            <div class="gauge-container">
+                <div id="power-gauge" class="gauge" style="background-color: var(--primary-light);"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="event-card" id="event-container">
+        <div class="event-title" id="event-title">📢 새 임기가 시작되었습니다!</div>
+        <div id="event-desc">하베스팅 장치를 건설하고 다음 턴으로 넘어가세요. 시민들이 시장님의 결정을 기다립니다.</div>
+        <div id="event-choices"></div>
+    </div>
+
+    <div class="shop-title">🛠️ 에너지 하베스팅 시설 건설</div>
+    <div id="shop-container"></div>
+
+    <div class="controls">
+        <button class="next-btn" onclick="nextTurn()">다음 턴 진행하기 ➡️</button>
+    </div>
+
+    <div class="log-box" id="log-box">
+        <div>[시스템] 에코 시티 가동을 시작합니다.</div>
+    </div>
+</div>
+
+<div class="modal" id="ending-modal">
+    <div class="modal-content">
+        <div class="modal-title" id="modal-title">게임 종료</div>
+        <div class="modal-body" id="modal-body">결과 리포트</div>
+        <button class="restart-btn" onclick="location.reload()">다시 도전하기 🔄</button>
+    </div>
+</div>
+
+<script>
+    // 게임 상태 변수
+    let game = {
+        turn: 1,
+        gold: 500,
+        carbon: 100,
+        power: 30,
+        built: { piezo: 0, noise: 0, thermal: 0, wind: 0 },
+        eventActive: false
+    };
+
+    // 시설 데이터 정의
+    const facilities = {
+        piezo: { name: "압전 보도블록", cost: 100, power: 15, carbon: -10, desc: "유동인구의 발걸음으로 전력 생산" },
+        noise: { name: "소음 하베스팅 벽", cost: 150, power: 20, carbon: -15, desc: "도로변 철도 소음을 전기로 변환" },
+        thermal: { name: "열전 발전기", cost: 200, power: 30, carbon: -20, desc: "공장 지대의 폐열을 회수하여 발전" },
+        wind: { name: "미세풍 빌딩 하베스팅", cost: 300, power: 50, carbon: -35, desc: "빌딩 사이 골목 바람을 이용해 융합 발전" }
+    };
+
+    // 랜덤 민원/환경 이벤트 풀
+    const events = [
+        {
+            title: "📢 시민 민원: 도로 소음 피해 심각",
+            desc: "철도 및 도로변 소음으로 잠을 설치는 주민들이 대책을 요구합니다.",
+            choices: [
+                { text: "소음 하베스팅 벽 긴급 설치 (-120 Gold)", effect: () => { game.gold -= 120; game.built.noise++; game.power += 20; game.carbon -= 15; log("민원 해결로 소음 하베스팅 벽이 1개 추가되었습니다."); } },
+                { text: "그냥 주민들을 설득해 참으라 한다 (만족도 -10%)", effect: () => { game.power = Math.max(0, game.power - 10); log("민원을 무시하여 시민 전력 만족도가 감소했습니다."); } }
+            ]
+        },
+        {
+            title: "☀️ 기후 현상: 사상 최악의 한여름 폭염",
+            desc: "도심 열섬 현상과 공장 가동으로 지열 및 폐열 온도가 급상승합니다.",
+            choices: [
+                { text: "열전 발전 기술 집중 가동! (효율 상승)", effect: () => { game.power += (game.built.thermal * 15); log("폭염으로 인해 기존 열전 발전기 효율이 대폭 상승했습니다!"); } },
+                { text: "에어컨 가동 증가로 전력망 과부하 (만족도 -5%)", effect: () => { game.power = Math.max(0, game.power - 5); log("전력 과부하로 만족도가 소폭 하락했습니다."); } }
+            ]
+        },
+        {
+            title: "🏃 지역 축제: 도시 걷기 대축제 개최",
+            desc: "이번 달 중심가 광장에서 수만 명이 참여하는 대규모 걷기 대회가 열립니다.",
+            choices: [
+                { text: "광장 전역에 압전 보도블록 임대 설치 (-80 Gold)", effect: () => { game.gold -= 80; game.power += 25; game.carbon -= 15; log("걷기 대회 버프로 압전 에너지가 대량 수집되었습니다!"); } },
+                { text: "그냥 축제 홍보만 해준다 (효과 없음)", effect: () => { log("축제가 평화롭게 지나갔습니다."); } }
+            ]
+        }
+    ];
+
+    // UI 업데이트 함수
+    function updateUI() {
+        document.getElementById('turn-txt').innerText = game.turn;
+        document.getElementById('gold-txt').innerText = game.gold;
+        document.getElementById('carbon-txt').innerText = game.carbon;
+        document.getElementById('power-txt').innerText = game.power;
+
+        // 게이지 바 계산
+        document.getElementById('carbon-gauge').style.width = game.carbon + '%';
+        document.getElementById('power-gauge').style.width = Math.min(100, game.power) + '%';
+
+        // 상점 버튼 활성화/비활성화 처리
+        renderShop();
+    }
+
+    // 상점 UI 렌더링
+    function renderShop() {
+        const shopContainer = document.getElementById('shop-container');
+        shopContainer.innerHTML = '';
+
+        for (let key in facilities) {
+            const item = facilities[key];
+            const isAffordable = game.gold >= item.cost;
+            const count = game.built[key];
+
+            const itemEl = document.createElement('div');
+            itemEl.className = 'shop-item';
+            itemEl.innerHTML = `
+                <div class="item-info">
+                    <strong>${item.name} (${item.cost} Gold) - 현재 [${count}개]</strong>
+                    <span>${item.desc} (효과: ⚡만족도 +${item.power}%, 📉탄소 ${item.carbon}ppm)</span>
+                </div>
+                <button class="build-btn" ${isAffordable && !game.eventActive ? '' : 'disabled'} onclick="build('${key}')">건설</button>
+            `;
+            shopContainer.appendChild(itemEl);
+        }
+    }
+
+    // 시설 건설 함수
+    function build(key) {
+        const item = facilities[key];
+        if (game.gold >= item.cost) {
+            game.gold -= item.cost;
+            game.built[key]++;
+            game.power += item.power;
+            game.carbon = Math.max(0, game.carbon + item.carbon);
+            log(`${item.name}을(를) 건설했습니다! (예산 -${item.cost} Gold)`);
+            updateUI();
+        }
+    }
+
+    // 로그 기록 함수
+    function log(msg) {
+        const logBox = document.getElementById('log-box');
+        logBox.innerHTML += `<div>[알림] ${msg}</div>`;
+        logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    // 다음 턴 진행 함수
+    function nextTurn() {
+        if (game.eventActive) {
+            alert("시민들의 민원 또는 이벤트를 먼저 해결해 주세요!");
+            return;
+        }
+
+        // 턴 기반 기본 자원 변동 수집 (매 턴 기본 유지비/자연발전 반영 가상 로직)
+        game.gold += 120; // 기본 세금 수입
+        
+        // 턴 증가 및 체크
+        game.turn++;
+
+        if (game.turn > 10 || (game.carbon === 0 && game.power >= 100)) {
+            checkGameOver();
+            return;
+        }
+
+        // 확률적으로 이벤트 발생 (66% 확률)
+        if (Math.random() > 0.33) {
+            triggerEvent();
+        } else {
+            // 이벤트 없을 때 기본 메시지
+            document.getElementById('event-title').innerText = "📢 평온한 한 달";
+            document.getElementById('event-desc').innerText = "도시가 안정적으로 운영되고 있습니다. 다음 설계를 진행하세요.";
+            document.getElementById('event-choices').innerHTML = '';
+        }
+
+        updateUI();
+    }
+
+    // 이벤트 발생 함수
+    function triggerEvent() {
+        game.eventActive = true;
+        const randomEvent = events[Math.floor(Math.random() * events.length)];
+        
+        document.getElementById('event-title').innerText = randomEvent.title;
+        document.getElementById('event-desc').innerText = randomEvent.desc;
+        
+        const choicesContainer = document.getElementById('event-choices');
+        choicesContainer.innerHTML = '';
+
+        randomEvent.choices.forEach(choice => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.innerText = choice.text;
+            btn.onclick = () => {
+                choice.effect();
+                game.eventActive = false;
+                updateUI();
+                // 이벤트 선택 완료 후 기본 창으로 임시 복구
+                document.getElementById('event-title').innerText = "✅ 처리 완료";
+                document.getElementById('event-desc').innerText = "정책이 반영되었습니다. 다음 시설을 배치하거나 턴을 넘기세요.";
+                document.getElementById('event-choices').innerHTML = '';
+            };
+            choicesContainer.appendChild(btn);
+        });
+        renderShop(); // 상점 버튼 잠금
+    }
+
+    // 게임 종료 및 칭호 판단
+    function checkGameOver() {
+        const modal = document.getElementById('ending-modal');
+        const title = document.getElementById('modal-title');
+        const body = document.getElementById('modal-body');
+
+        modal.style.display = 'flex';
+
+        // 승리 조건 판단
+        if (game.carbon === 0 && game.power >= 100) {
+            title.innerText = "🎉 도시 구출 성공!";
+            title.style.color = "var(--primary)";
+            body.innerHTML = `
+                <strong>🏅 칭호: [지구 수호자: 친환경 에코 시장]</strong><br><br>
+                시장님의 현명한 에너지 하베스팅 정책 덕분에 수정 도시가 완전히 녹색 도시로 변모했습니다!<br>
+                화석 연료 없이 일상 속 버려지는 미세 에너지만으로 전력 만족도 100%를 달성하고, 탄소 배출을 0으로 만들어 <strong>SDG 7(모두를 위한 깨끗한 에너지)</strong>을 완벽히 실천했습니다!
+            `;
+        } else if (game.gold < 0) {
+            title.innerText = "💸 파산 엔딩";
+            title.style.color = "var(--danger)";
+            body.innerHTML = `
+                <strong>🏅 칭호: [의도는 좋았던 파산 시장]</strong><br><br>
+                과도한 친환경 인프라 예산 투자로 도시 재정이 파산했습니다. 지속 가능한 발전을 위해서는 경제성과 환경성 사이의 균형 잡힌 안목이 필요합니다.
+            `;
+        } else {
+            // 10턴 초과 타임아웃
+            title.innerText = "⏱️ 임기 종료 (미완성)";
+            body.innerHTML = `
+                <strong>🏅 칭호: [미완의 관료주의 시장]</strong><br><br>
+                10개월의 임기가 끝났지만, 여전히 탄소 수치(${game.carbon}ppm)가 남아있고 전력 만족도(${game.power}%)가 부족합니다.<br>
+                조금 더 효율적인 조합과 시민 민원 활용법을 고민하여 재도전해 보세요!
+            `;
+        }
+    }
+
+    // 초기 실행
+    updateUI();
+</script>
+
+</body>
+</html>
